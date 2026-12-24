@@ -8,6 +8,10 @@ Dự án độc lập, không liên quan web quản trị Marketing. Trang tĩnh
 3. Chỉ cần nếu livestream Facebook: Supabase > Edge Functions > Secrets, đặt `FB_TOKEN`. Token cần đọc được Fanpage: `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`. Không gửi token qua chat, không ghi vào kho mã này.
 4. Mở trang và tạo mật khẩu điều khiển ngay.
 
+## Hai màn hình
+- **Quản trị**: `/vongquay/`. **Chiếu**: `/vongquay/?chieu=1`, mở bằng nút **Mở màn hình chiếu**, hoặc **Sao chép link cho máy khác** (máy đó đăng nhập một lần).
+- Bấm QUAY, Quay tiếp ở màn hình quản trị; màn hình chiếu tự làm theo.
+
 ## Mỗi lần livestream TikTok
 1. Trên máy chạy vòng quay: mở TikFinity Desktop, đăng nhập và kết nối tài khoản TikTok đang live.
 2. Mở trang vòng quay bằng Chrome hoặc Edge trên **cùng máy đó**, tạo **Chương trình mới**, nhập giải thưởng và chữ khách cần bình luận.

@@ -3,6 +3,10 @@
 var COLORS=["#c8102e","#f5a300","#0a7d3b","#1b5fc1","#8e2bb5","#e8590c","#0b8a8a","#d6336c"],TP=2*Math.PI;
 var $=function(i){return document.getElementById(i)};
 var names=[],wins=[],live={},rot=0,spinning=false,rev=0,room=0,token="",local=false,first=true,tt=0,pending=null,liveWait=0,tally=0,seen={},tk={on:false,ws:null,buf:[],busy:false,t:0};
+var Q=new URLSearchParams(location.search),DISP=Q.has("chieu"),hi=0,cur=null,lastK="",inited=false,ch=null;
+if(DISP)document.body.classList.add("disp");
+try{ch=new BroadcastChannel("vongquay")}catch(e){}
+function say(m){if(ch)ch.postMessage(m)}
 function get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
 function set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
 
@@ -18,7 +22,7 @@ function act(b,p){b.disabled=true;return p.catch(fail).then(function(v){b.disabl
 
 /* ---------- ĐĂNG NHẬP ---------- */
 var isSetup=true;
-function gate(){tkStop();token="";set("vq_tk","");$("app").hidden=$("mode").hidden=true;document.body.classList.remove("show");$("gate").hidden=false;$("title").textContent="Vòng Quay May Mắn";
+function gate(){tkStop();if(spinning&&DISP)$("overlay").classList.remove("show");token="";set("vq_tk","");$("app").hidden=true;$("gate").hidden=false;$("title").textContent="Vòng Quay May Mắn";
   return rpc("vq_status").then(function(s){isSetup=s.setup;$("pw2l").hidden=isSetup;$("gt").textContent=isSetup?"Đăng nhập":"Tạo mật khẩu lần đầu";$("gbtn").textContent=isSetup?"Đăng nhập":"Tạo mật khẩu";
     $("gn").textContent=isSetup?"":"Mật khẩu này dùng chung cho những người điều khiển vòng quay, từ 8 ký tự."}).catch(function(){$("gerr").textContent="Chưa kết nối được máy chủ. Có thể bấm Dùng nhanh để quay ngay."})}
 $("gform").onsubmit=function(e){e.preventDefault();var p=$("pw").value;$("gerr").textContent="";
@@ -28,22 +32,24 @@ $("gform").onsubmit=function(e){e.preventDefault();var p=$("pw").value;$("gerr")
 $("golocal").onclick=function(){local=true;enterLocal()};
 $("tologin").onclick=function(){if(spinning)return;tkStop();local=false;gate()};
 $("out").onclick=function(){if(spinning)return;rpc("vq_logout",{p_token:token}).catch(function(){});gate()};
-function open(){$("gate").hidden=true;$("app").hidden=$("mode").hidden=false;$("proom").hidden=local;$("plocal").hidden=!local}
-function enterLocal(){open();try{var d=JSON.parse(get("vq_local")||"{}")}catch(e){d={}}first=true;live={};seen=d.s||{};apply({names:d.n||[],wins:d.w||[],cfg:Object.assign({prize:d.p||"",remove:d.r!==false},d.c),live:{},name:""})}
+function open(){$("gate").hidden=true;$("app").hidden=false;$("proom").hidden=local;$("plocal").hidden=!local}
+function enterLocal(){open();first=true;live={};readLocal();say({t:"go",local:true})}
+function readLocal(){try{var d=JSON.parse(get("vq_local")||"{}")}catch(e){d={}}seen=d.s||{};var s={names:d.n||[],wins:d.w||[],cfg:Object.assign({prize:d.p||"",remove:d.r!==false},d.c),live:{},name:""};if(spinning)pending=s;else apply(s)}
 function saveLocal(){set("vq_local",JSON.stringify({n:names,w:wins,p:$("prize").value,r:$("remove").checked,s:seen,c:{kw:$("kw").value.trim(),phone:$("phone").checked,once:$("once").checked}}))}
 function enter(){local=false;return rpc("vq_rooms",{p_token:token}).then(function(l){
+  if(!l.length&&DISP){setTimeout(enter,3000);return}
   if(!l.length)return rpc("vq_room_new",{p_token:token,p_name:"Vòng Quay May Mắn"}).then(function(){return enter()});
   var s=$("room");s.innerHTML="";l.forEach(function(r){var o=document.createElement("option");o.value=r.id;o.textContent=r.name;s.appendChild(o)});
-  var w=+get("vq_room");room=l.some(function(r){return r.id===w})?w:l[0].id;s.value=room;set("vq_room",String(room));open();rev=0;first=true;return poll()})}
-$("room").onchange=function(){if(spinning){this.value=room;return}tkStop();room=+this.value;set("vq_room",String(room));rev=0;first=true;tally=0;liveWait=0;poll()};
+  var w=+(DISP&&Q.get("p"))||+get("vq_room");room=l.some(function(r){return r.id===w})?w:l[0].id;s.value=room;if(!DISP){set("vq_room",String(room));say({t:"go",room:room})}open();rev=0;first=true;return poll()})}
+$("room").onchange=function(){if(spinning){this.value=room;return}tkStop();room=+this.value;set("vq_room",String(room));say({t:"go",room:room});rev=0;first=true;tally=0;liveWait=0;poll()};
 $("rnew").onclick=function(){if(spinning)return;var n=prompt("Tên chương trình mới, ví dụ: Livestream KIA tháng 1");if(n&&n.trim()){tkStop();act(this,rpc("vq_room_new",{p_token:token,p_name:n}).then(function(i){set("vq_room",String(i));tally=0;return enter()}))}};
 $("rdel").onclick=function(){if(spinning)return;var s=$("room");if(confirm('Xóa hẳn chương trình "'+s.options[s.selectedIndex].text+'" cùng danh sách khách và kết quả?')){tkStop();act(this,R("vq_room_del").then(enter))}};
 
 /* ---------- ĐỒNG BỘ ---------- */
 var polling=false,again=false;
 function poll(){if(local||!token)return Promise.resolve();if(polling){again=true;return Promise.resolve()}polling=true;var rm=room;
-  return R("vq_state",{p_rev:rev}).then(function(s){if(rm!==room||local){again=true;return}if(s.gone)return enter();if(!s.same){if(spinning)pending=s;else apply(s)}}).catch(function(){}).then(function(){polling=false;if(again){again=false;return poll()}})}
-setInterval(poll,2500);
+  return R("vq_state",{p_rev:rev}).then(function(s){if(rm!==room||local){again=true;return}if(s.gone){if(DISP){Q.delete("p");setTimeout(enter,2000);return}return enter()}if(!s.same){if(DISP)cmd((s.cfg||{}).spin,first);if(spinning)pending=s;else apply(s)}}).catch(function(){}).then(function(){polling=false;if(again){again=false;return poll()}})}
+setInterval(poll,DISP?1000:2500);
 function apply(s){
   rev=s.rev||0;var had={};names.forEach(function(x){had[x.id]=1});
   var nw=first?[]:s.names.filter(function(x){return !had[x.id]});
@@ -52,8 +58,10 @@ function apply(s){
   var c=s.cfg||{},f=document.activeElement;
   if(f!==$("prize"))$("prize").value=c.prize||"";$("remove").checked=c.remove!==false;
   if(f!==$("kw"))$("kw").value=c.kw||"";$("phone").checked=!!c.phone;$("once").checked=c.once!==false;
+  $("info").textContent="";if(DISP){var add=function(t,b){if($("info").childNodes.length)$("info").append("  ·  ");$("info").append(t);if(b){var e=document.createElement("b");e.textContent=b;$("info").append(e)}};
+    if(c.prize)add("Giải: ",c.prize);if(c.kw)add("Bình luận để tham gia: ",c.kw);add("Số khách: ",String(names.length))}
   first=false;render(nw.length);if(nw.length)addFx(nw);liveUI()}
-function saveCfg(){if(local)return saveLocal();R("vq_cfg",{p_cfg:{prize:$("prize").value.trim(),remove:$("remove").checked,kw:$("kw").value.trim(),phone:$("phone").checked,once:$("once").checked}}).then(poll).catch(fail)}
+function saveCfg(){if(DISP)return;if(local)return saveLocal();R("vq_cfg",{p_cfg:{prize:$("prize").value.trim(),remove:$("remove").checked,kw:$("kw").value.trim(),phone:$("phone").checked,once:$("once").checked}}).then(poll).catch(fail)}
 ["prize","remove","kw","phone","once"].forEach(function(i){$(i).onchange=saveCfg});
 
 /* ---------- LIVESTREAM ---------- */
@@ -77,7 +85,7 @@ $("lgo").onclick=function(){
   var s=$("live");if(!s.value)return ltxt("Hãy bấm Tải danh sách và chọn livestream trước",1);
   tally=0;liveWait=0;act(this,R("vq_live",{p_live:{page:$("page").value,id:s.value,title:s.options[s.selectedIndex].text,old:$("old").checked}}).then(poll).then(readLive))};
 var reading=false;
-function readLive(){if(local||!token||!live.on||reading||Date.now()<liveWait)return;reading=true;var rm=room;
+function readLive(){if(DISP||local||!token||!live.on||reading||Date.now()<liveWait)return;reading=true;var rm=room;
   fn({action:"poll",room:rm}).then(function(r){if(rm!==room||r.skip)return;if(r.off)return poll();
     if(r.err){liveWait=Date.now()+(r.wait||10)*1000;return ltxt(r.err,1)}
     tally+=r.added;var t="Đang nhận · cập nhật "+new Date().toLocaleTimeString("vi-VN")+" · thêm "+tally+" khách";
@@ -97,7 +105,7 @@ function tkOpen(){if(!tk.on)return;var w;try{w=new WebSocket("ws://localhost:212
   w.onmessage=function(m){if(tk.ws!==w)return;var j;try{j=JSON.parse(m.data)}catch(e){return}if(!j||j.event!=="chat"||!j.data)return;
     var d=j.data,u=d.user||{},c=String(d.comment||d.content||""),n=String(d.nickname||u.nickname||d.uniqueId||u.uniqueId||"").trim().slice(0,80),id=d.userId||u.userId||d.uniqueId||u.uniqueId;
     tk.read++;if(!n||!id||(tk.f.kw&&norm(c).indexOf(tk.f.kw)<0)||(tk.f.phone&&!hasPhone(c)))return;
-    tk.buf.push({n:n,uid:tk.f.once?"t"+id:"m"+(d.msgId||id+"-"+Date.now()+"-"+tk.read),msg:c.slice(0,500)})}}
+    tk.buf.push({n:n,uid:tk.f.once?"t"+id:"m"+(d.msgId||id+"-"+Date.now()+"-"+tk.read),msg:c.slice(0,500)});if(Date.now()-(tk.last||0)>1000){tk.last=Date.now();tkFlush().catch(function(){})}}}
 function tkSay(){ltxt("Đang nhận từ TikTok · đã đọc "+(tk.read||0)+" bình luận · thêm "+tally+" khách")}
 function tkFlush(last){if(!tk.on||(tk.busy&&!last)||(spinning&&local))return Promise.resolve();
   if(tk.busy)return new Promise(function(r){setTimeout(r,300)}).then(function(){return tkFlush(true)});
@@ -119,7 +127,7 @@ function render(fresh){
   $("spin").disabled=spinning||!n;build();draw()}
 function rm(id){if(spinning)return;if(local){names=names.filter(function(x){return x.id!==id});saveLocal();return render(0)}R("vq_rm",{p_id:id}).then(poll).catch(fail)}
 $("add").onclick=function(){var v=$("names").value.split(/[\n,;]+/).map(function(s){return s.trim().slice(0,80)}).filter(Boolean);if(!v.length||spinning)return;
-  if(local){var t=Date.now();var a=v.map(function(n,i){return {id:t+i/1e4,n:n}});names=names.concat(a);$("names").value="";saveLocal();render(a.length);return addFx(a)}
+  if(local){var t=Date.now();var a=v.map(function(n,i){return {id:t+"-"+i,n:n}});names=names.concat(a);$("names").value="";saveLocal();render(a.length);return addFx(a)}
   act(this,R("vq_add",{p_names:v}).then(function(){$("names").value="";return poll()}))};
 $("clear").onclick=function(){if(spinning||!confirm("Xóa toàn bộ danh sách khách hàng?"))return;if(local){names=[];var k={};wins.forEach(function(w){if(w.u)k[w.u]=1});seen=k;saveLocal();return render(0)}act(this,R("vq_clear").then(poll))};
 $("clrw").onclick=function(){if(spinning||!confirm("Xóa toàn bộ kết quả trúng thưởng?"))return;if(local){wins=[];saveLocal();return render(0)}act(this,R("vq_wins_clear").then(poll))};
@@ -144,29 +152,60 @@ function draw(){var W=cv.width,c=W/2;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect
   ctx.beginPath();ctx.arc(0,0,72,0,TP);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=10;ctx.strokeStyle="#c8102e";ctx.stroke();ctx.fillStyle="#c8102e";ctx.font="bold 44px sans-serif";ctx.fillText("★",0,3)}
 function at(){var n=names.length;return Math.min(n-1,Math.floor(((((-Math.PI/2-rot)%TP)+TP)%TP)/(TP/n)))}
 function pick(n){var b=new Uint32Array(1),m=Math.floor(4294967296/n)*n;do crypto.getRandomValues(b);while(b[0]>=m);return b[0]%n}
-function spin(){if(spinning||!names.length||$("overlay").classList.contains("show")||$("app").hidden)return;
-  spinning=true;$("spin").disabled=true;ac();var n=names.length,a=TP/n,w=pick(n),des=-Math.PI/2-(w+.5)*a+(Math.random()-.5)*a*.7;
+function send(c){cur=c;say({t:"cmd",room:local?0:room,c:c});if(!local){var rm=room,go=function(k){rpc("vq_cfg",{p_token:token,p_room:rm,p_cfg:{spin:c}}).catch(function(){if(k&&cur===c)setTimeout(function(){go(k-1)},700)})};go(3)}}
+function spin(){if(DISP||spinning||!names.length||$("overlay").classList.contains("show")||$("app").hidden)return;
+  var w=pick(names.length);send({k:Date.now()+"-"+pick(1e6),st:"spin",id:names[w].id,n:names[w].n,p:$("prize").value.trim()});turn(w,done)}
+/* Lệnh từ màn hình quản trị, nhận qua cùng trình duyệt (tức thì) hoặc qua máy chủ (khoảng 1 giây) */
+function cmd(c,skip){if(!c||!c.k)return;if(skip&&!inited){inited=true;lastK=c.k;cur=c;return}inited=true;
+  var nw=c.k!==lastK;if(!nw&&cur&&RANK[c.st]<RANK[cur.st])return;
+  if(nw&&parseInt(c.k,10)<parseInt(lastK||"0",10))return;
+  lastK=c.k;cur=c;if(nw){if(!spinning)play();return}
+  if($("overlay").classList.contains("show")){if(c.m)$("wmsg").textContent="Bình luận: "+c.m;if(c.st==="close")hide()}}
+var RANK={spin:0,won:1,close:2},shownAt=0;
+function hide(){clearTimeout(hide.t);var w=3500-(Date.now()-shownAt);if(w>0){var k=cur.k;hide.t=setTimeout(function(){if(cur.k===k)hide()},w);return}$("overlay").classList.remove("show");$("now").textContent="";cancelAnimationFrame(cf);draw()}
+function play(){var c=cur;if(c.st==="close")return;$("overlay").classList.remove("show");var i=names.findIndex(function(x){return x.id===c.id});if(i<0){names=names.concat([{id:c.id,n:c.n}]);i=names.length-1;build()}
+  turn(i,function(e){spinning=false;reveal(e.n,c.p);shownAt=Date.now();if(pending){var s=pending;pending=null;apply(s)}
+    if(cur.k!==c.k)return play();if(cur.m)$("wmsg").textContent="Bình luận: "+cur.m;if(cur.st==="close")hide()})}
+function turn(w,cb){
+  spinning=true;$("spin").disabled=true;ac();var n=names.length,a=TP/n,win=names[w],ended=false,des=-Math.PI/2-(w+.5)*a+(Math.random()-.5)*a*.7;
   var d=(((des-rot)%TP)+TP)%TP+TP*(7+pick(3)),st=rot,t0=performance.now(),lastI=-1,lt=0;
   (function step(now){var p=Math.max(0,Math.min(1,(now-t0)/7000));rot=st+d*(1-Math.pow(1-p,4));draw();var i=at();if(i!==lastI){lastI=i;$("now").textContent=names[i].n;if(now-lt>60){lt=now;beep(900,.03,.05)}}
-    if(p<1)requestAnimationFrame(step);else done(names[w])})(t0)}
+    if(ended)return;if(p<1)requestAnimationFrame(step);else fin()})(t0);
+  function fin(){if(ended)return;ended=true;rot=st+d;draw();cb(win)}
+  setTimeout(fin,7400)}
+function reveal(n,p){$("wname").textContent=n;$("now").textContent=DISP?"":n;$("wprize").textContent=p?"🎁 "+p:"";$("wmsg").textContent=$("wsave").textContent="";$("overlay").classList.add("show");fanfare();if(DISP||!shown())confetti()}
+function shown(){return Date.now()-hi<6000}
 function mask(m){return String(m||"").replace(/\+?\d(?:[\s.\-]?\d){7,}/g,function(s){return "*** *** "+s.replace(/\D/g,"").slice(-3)})}
-function done(e){var pr=$("prize").value.trim(),rmv=$("remove").checked;
-  $("wname").textContent=e.n;$("now").textContent=e.n;$("wprize").textContent=pr?"🎁 "+pr:"";$("wmsg").textContent=$("wsave").textContent="";$("overlay").classList.add("show");$("again").focus();fanfare();confetti();
-  if(local){wins.unshift({n:e.n,p:pr,m:e.m,u:e.m!==undefined?e.id:0,t:new Date().toISOString()});if(e.m)$("wmsg").textContent="Bình luận: "+mask(e.m);if(rmv)names=names.filter(function(x){return x.id!==e.id});saveLocal();spinning=false;return render(0)}
+function done(e){var c0=cur,pr=c0.p,rmv=$("remove").checked;reveal(e.n,pr);$("again").focus();var won=function(m){if(m){$("wmsg").textContent="Bình luận: "+mask(m);send(Object.assign({},c0,{st:"won",m:mask(m)}))}};
+  if(local){wins.unshift({n:e.n,p:pr,m:e.m,u:e.m!==undefined?e.id:0,t:new Date().toISOString()});won(e.m);if(rmv)names=names.filter(function(x){return x.id!==e.id});saveLocal();spinning=false;return render(0)}
   $("again").disabled=true;
-  (function save(k){R("vq_won",{p_id:e.id,p_prize:pr,p_remove:rmv}).then(function(r){if(r.err)$("wsave").textContent=r.err+". Vui lòng quay lại.";else if(r.m)$("wmsg").textContent="Bình luận: "+mask(r.m);end()})
+  (function save(k){R("vq_won",{p_id:e.id,p_prize:pr,p_remove:rmv}).then(function(r){if(r.err)$("wsave").textContent=r.err+". Vui lòng quay lại.";else won(r.m);end()})
     .catch(function(){if(k<4){$("wsave").textContent="Mạng chậm, đang lưu lại kết quả…";setTimeout(function(){save(k+1)},1500)}else{$("wsave").textContent="Chưa lưu được kết quả. Vui lòng ghi lại tên người trúng.";end()}})})(0);
   function end(){if($("wsave").textContent.indexOf("đang lưu")>0)$("wsave").textContent="";$("again").disabled=false;spinning=false;if(pending){var s=pending;pending=null;apply(s)}$("spin").disabled=!names.length;poll()}}
 $("spin").onclick=spin;
-$("again").onclick=function(){$("overlay").classList.remove("show");$("now").textContent="";cancelAnimationFrame(cf);draw();$("spin").focus()};
-$("mode").onclick=function(){var s=document.body.classList.toggle("show");this.textContent=s?"Hiện bảng điều khiển":"Trình chiếu"};
+$("again").onclick=function(){if(cur)send(Object.assign({},cur,{st:"close"}));$("overlay").classList.remove("show");$("now").textContent="";cancelAnimationFrame(cf);draw();$("spin").focus()};
+function durl(){return location.origin+location.pathname+"?chieu=1"}
+$("dopen").onclick=function(){if(!window.open(durl()+(local?"&local=1":""),"vqchieu","popup,width=1280,height=720"))alert("Trình duyệt đang chặn cửa sổ mới. Vui lòng cho phép cửa sổ bật lên rồi bấm lại.")};
+$("dcopy").onclick=function(){if(local)return alert("Chế độ dùng nhanh chỉ chiếu được trên cùng máy này. Hãy đăng nhập để chiếu ở máy khác.");var u=durl()+"&p="+room,b=this;
+  Promise.resolve().then(function(){return navigator.clipboard.writeText(u)}).then(function(){b.textContent="Đã sao chép link";setTimeout(function(){b.textContent="Sao chép link cho máy khác"},2500)}).catch(function(){prompt("Sao chép link này:",u)})};
+$("fs").onclick=function(){ac();var e=document.documentElement;if(e.requestFullscreen)e.requestFullscreen().catch(function(){});this.style.display="none"};
+document.addEventListener("fullscreenchange",function(){if(DISP&&!document.fullscreenElement)$("fs").style.display=""});
+if(ch)ch.onmessage=function(m){m=m.data||{};
+  if(!DISP){if(m.t==="hi"){hi=Date.now();dst()}return}
+  if($("app").hidden&&!m.local&&m.t!=="go")return;
+  if(m.t==="cmd"&&m.room===(local?0:room))cmd(m.c);
+  if(m.t==="go"&&!Q.get("p")){if(m.local){if(!local){local=true;enterLocal()}}else if(token&&(local||m.room!==room)){inited=false;lastK="";$("overlay").classList.remove("show");set("vq_room",String(m.room));enter().catch(function(){})}}};
+function dst(){$("dstat").textContent=shown()?"Đang mở trên máy này. Kéo cửa sổ sang màn hình hoặc máy chiếu.":"Chưa mở trên máy này"}
+if(DISP){setInterval(function(){say({t:"hi"})},1500);say({t:"hi"});
+  window.addEventListener("storage",function(e){if(e.key==="vq_local"&&local)readLocal();if(e.key==="vq_tk"&&e.newValue&&!token)location.reload()})}
+else setInterval(dst,2000);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("overlay").classList.contains("show")&&!$("again").disabled)$("again").click()});
 
 /* ---------- HIỆU ỨNG ---------- */
 function addFx(a){$("tname").textContent=a.length>3?"+"+a.length+" khách":a.map(function(x){return x.n}).join(", ");$("toast").classList.add("show");clearTimeout(tt);tt=setTimeout(function(){$("toast").classList.remove("show")},2600);beep(660,.12,.12);beep(990,.2,.12,.1)}
 var AC=null;function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}}
 document.addEventListener("pointerdown",ac,{once:true});
-function beep(f,d,v,w){if(!AC||AC.state!=="running")return;var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(w||0);o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}
+function beep(f,d,v,w){if(!DISP&&shown())return;if(!AC||AC.state!=="running")return;var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(w||0);o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}
 function fanfare(){[523,659,784,1047,784,1047].forEach(function(f,i){beep(f,i===5?.9:.22,.22,i*.15)})}
 var cf=0;function confetti(){cancelAnimationFrame(cf);var c=$("confetti"),x=c.getContext("2d"),W=c.width=innerWidth,H=c.height=innerHeight,P=[],t0=performance.now();x.clearRect(0,0,W,H);
   if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
@@ -174,6 +213,8 @@ var cf=0;function confetti(){cancelAnimationFrame(cf);var c=$("confetti"),x=c.ge
   (function f(n){x.clearRect(0,0,W,H);if(n-t0>9000)return;P.forEach(function(p){p.y+=p.v;p.r+=.08;p.x+=Math.sin(p.r);if(p.y>H)p.y=-20;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);x.restore()});cf=requestAnimationFrame(f)})(t0)}
 
 /* ---------- KHỞI ĐỘNG ---------- */
-render(0);token=get("vq_tk");
-if(token)rpc("vq_status",{p_token:token}).then(function(s){return s.ok?enter():gate()}).catch(function(){gate()});else gate();
+render(0);
+(function boot(){token=get("vq_tk");if(DISP&&Q.has("local")){local=true;return enterLocal()}
+  if(!token)return gate();
+  rpc("vq_status",{p_token:token}).then(function(s){return s.ok?enter():gate()}).catch(function(){if(local||!$("app").hidden)return;$("gate").hidden=false;$("gerr").textContent="Chưa kết nối được máy chủ, đang thử lại…";setTimeout(boot,3000)})})();
 })();

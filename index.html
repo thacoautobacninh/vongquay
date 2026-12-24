@@ -15,11 +15,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Be Vietnam P
 header{text-align:center;padding:18px 12px 6px}
 h1{margin:10px 0 0;font-size:clamp(22px,4vw,38px);color:var(--link);line-height:1.2}
 .logo{display:inline-block;background:#fff;border-radius:14px;padding:12px 20px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
-.logo img{display:block;height:clamp(20px,3.4vw,34px);width:auto}
-.logo span{display:block;margin-top:6px;color:#00529c;font-weight:700;font-size:clamp(14px,2vw,20px);line-height:1.2;letter-spacing:.18em;padding-left:.18em}
-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;max-width:1240px;margin:0 auto;padding:12px 16px 32px}
+.logo img{display:block;height:clamp(44px,6vw,64px);width:auto}
+main{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:20px;max-width:1400px;align-items:start;margin:0 auto;padding:12px 16px 32px}
 .stage{display:flex;flex-direction:column;align-items:center;gap:14px}
-.wheelwrap{position:relative;width:min(92vw,640px,calc(100vh - 276px));min-width:280px;aspect-ratio:1}
+.wheelwrap{position:relative;width:min(92vw,420px);aspect-ratio:1}
 canvas#wheel{width:100%;height:100%;display:block}
 .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);border-left:20px solid transparent;border-right:20px solid transparent;border-top:46px solid var(--brand);filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));z-index:2}
 #now{min-height:1.4em;font-size:clamp(18px,2.6vw,28px);font-weight:700;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -27,7 +26,10 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 16px
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--brand2);outline-offset:2px}
 button:disabled{opacity:.5;cursor:not-allowed}
 #spin{font-size:clamp(20px,3vw,28px);padding:14px 44px;background:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(200,16,46,.4)}
-.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;min-width:0;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+#tag{color:var(--mute);margin-top:10px}
+#pdisp{width:100%}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .panel h2{margin:0;font-size:16px}
 label{font-size:14px;color:var(--mute);display:block}
@@ -70,17 +72,41 @@ li.new{animation:flash 2.2s ease-out}
 #wsave{margin-top:12px;font-size:15px;color:#ffe9a8}
 #again{margin-top:26px;background:#fff;color:#c8102e;font-size:18px;padding:12px 26px;position:relative;z-index:52}
 #gate{max-width:420px;margin:24px auto;padding:0 16px}
-body.show main{grid-template-columns:1fr}
-body.show .side{display:none}
-body.show .wheelwrap{width:min(92vw,calc(100vh - 230px))}
-#mode{position:fixed;left:12px;bottom:12px;z-index:30;background:var(--card)}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.wheelwrap{width:min(92vw,640px)}}
+/* Màn hình chiếu: chỉ logo, vòng quay, thông tin tham gia */
+#info,#fs{display:none}
+.disp{overflow:hidden}
+.disp .side,.disp #spin,.disp #pdisp,.disp #tag,.disp #golocal,.disp .lnote,.disp #again{display:none}
+.disp header{padding:2vh 12px 0}
+.disp .logo img{height:9vh}
+.disp h1{font-size:4.6vh;margin-top:1.2vh}
+.disp main{display:block;max-width:none;padding:1.5vh 16px 0}
+.disp .stage{gap:1vh}
+.disp .wheelwrap{width:min(92vw,64vh)}
+.disp #now{font-size:3.4vh}
+.disp #now:empty{display:none}
+.disp #info{display:block;text-align:center;font-size:2.8vh;font-weight:600}
+.disp #info b{color:var(--link)}
+.disp #fs{display:block;position:fixed;right:16px;bottom:16px;z-index:30;background:var(--brand);color:#fff}
+body:not(.disp) header{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px;padding:12px}
+body:not(.disp) .logo{padding:8px 14px}
+body:not(.disp) .logo img{height:40px}
+body:not(.disp) h1{margin:0;font-size:26px}
+body:not(.disp) #tag{margin:0}
+/* Kết quả trên màn hình quản trị: thẻ gọn */
+body:not(.disp) #overlay{background:rgba(30,0,6,.72)}
+body:not(.disp) #overlay .in{background:#a50d26;border-radius:18px;padding:22px 34px;max-width:560px}
+body:not(.disp) .big{font-size:clamp(30px,4.4vw,52px)}
+body:not(.disp) .cong{font-size:22px}
+body:not(.disp) .prize{font-size:20px}
+body:not(.disp) #wmsg{font-size:16px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><img src="logo.png" alt="THACO AUTO"><span>BẮC NINH</span></div>
+  <div class="logo"><img src="logo.png?v=3" alt="THACO AUTO Bắc Ninh"></div>
+  <div id="tag">Màn hình quản trị</div>
   <h1 id="title">Vòng Quay May Mắn</h1>
 </header>
 
@@ -93,7 +119,7 @@ body.show .wheelwrap{width:min(92vw,calc(100vh - 230px))}
     <p class="note bad" id="gerr" role="alert"></p>
     <button class="stop" id="gbtn">Đăng nhập</button>
     <button type="button" class="ghost" id="golocal">Dùng nhanh, không đăng nhập</button>
-    <p class="note">Dùng nhanh chỉ lưu trên máy này, nhận được livestream TikTok nhưng không nhận Facebook.</p>
+    <p class="note lnote">Dùng nhanh chỉ lưu trên máy này, nhận được livestream TikTok nhưng không nhận Facebook.</p>
   </form>
 </section>
 
@@ -101,9 +127,17 @@ body.show .wheelwrap{width:min(92vw,calc(100vh - 230px))}
   <section class="stage">
     <div class="wheelwrap"><div class="pointer"></div><canvas id="wheel" width="1200" height="1200" role="img" aria-label="Vòng quay"></canvas></div>
     <div id="now"></div>
+    <div id="info"></div>
     <button id="spin">QUAY</button>
+    <section class="panel" id="pdisp">
+      <h2>Màn hình chiếu</h2>
+      <p class="note" id="dstat">Chưa mở trên máy này</p>
+      <button class="add" id="dopen">Mở màn hình chiếu</button>
+      <button class="ghost" id="dcopy">Sao chép link cho máy khác</button>
+    </section>
   </section>
   <aside class="side">
+    <div class="col">
     <section class="panel" id="proom">
       <label>Chương trình<select id="room"></select></label>
       <div class="row l"><button class="ghost" id="rnew">+ Chương trình mới</button><button class="ghost" id="rdel">Xóa chương trình</button><button class="ghost" id="out">Đăng xuất</button></div>
@@ -129,6 +163,7 @@ body.show .wheelwrap{width:min(92vw,calc(100vh - 230px))}
       <div id="lstat" role="status"><span id="dot"></span><span class="note" id="ltxt">Chưa nhận bình luận</span></div>
     </section>
 
+    </div><div class="col">
     <section class="panel">
       <label>Giải thưởng<input type="text" id="prize" placeholder="Ví dụ: Thẻ dịch vụ 1 triệu đồng" maxlength="200"></label>
       <label class="ck"><input type="checkbox" id="remove" checked>Bỏ người trúng khỏi vòng quay</label>
@@ -143,16 +178,17 @@ body.show .wheelwrap{width:min(92vw,calc(100vh - 230px))}
       <div class="row"><h2>Đã trúng thưởng (<span id="wcnt">0</span>)</h2><span class="row"><button class="ghost" id="csv">Tải Excel</button><button class="ghost" id="clrw">Xóa</button></span></div>
       <ul id="wins"></ul>
     </section>
+    </div>
   </aside>
 </main>
-<button class="ghost" id="mode" hidden>Trình chiếu</button>
+<button id="fs">Bật âm thanh và toàn màn hình</button>
 <div id="toast" role="status"><small>Khách mới tham gia</small><b id="tname"></b></div>
 <div id="overlay" role="dialog" aria-label="Kết quả">
   <canvas id="confetti"></canvas>
   <div class="in"><div class="cong">CHÚC MỪNG</div><div class="big" id="wname"></div><div class="prize" id="wprize"></div><div id="wmsg"></div><div id="wsave" role="alert"></div></div>
   <button id="again">Quay tiếp</button>
 </div>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
