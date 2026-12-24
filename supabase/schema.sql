@@ -125,6 +125,18 @@ declare c int; r vq_room; begin
   update vq_room set live=live||jsonb_build_object('since',greatest((live->>'since')::bigint,p_since)), rev=rev+(c>0)::int where id=p_room;
   return c; end $$;
 
+-- NHẬN BÌNH LUẬN TIKTOK: trang vòng quay đọc từ ứng dụng TikFinity trên cùng máy rồi gửi lên
+create function public.vq_push(p_token text,p_room bigint,p_rows jsonb) returns int language plpgsql security definer set search_path=public as $$
+declare c int; begin perform vq_need(p_token);
+  if jsonb_typeof(p_rows)<>'array' or jsonb_array_length(p_rows)>500 then raise exception 'rows'; end if;
+  perform 1 from vq_room where id=p_room for update; if not found then return 0; end if;
+  insert into vq_entry(room,n,uid,msg,src)
+    select p_room,left(x->>'n',80),left(x->>'uid',100),left(x->>'msg',500),'live' from jsonb_array_elements(p_rows) with ordinality u(x,o)
+    where coalesce(x->>'n','')<>'' and coalesce(x->>'uid','')<>'' order by o
+    on conflict(room,uid) do nothing;
+  get diagnostics c=row_count;
+  update vq_room set rev=rev+(c>0)::int where id=p_room; return c; end $$;
+
 -- QUYỀN GỌI HÀM
 do $$ declare f record; begin
   for f in select p.oid::regprocedure s,p.proname from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'vq\_%' loop

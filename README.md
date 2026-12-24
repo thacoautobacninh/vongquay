@@ -5,13 +5,16 @@ Dự án độc lập, không liên quan web quản trị Marketing. Trang tĩnh
 ## Cài đặt một lần
 1. Supabase > SQL Editor: chạy `supabase/schema.sql`.
 2. Supabase > Edge Functions: triển khai `supabase/functions/vq-live/index.ts` với tên `vq-live`, tắt "Verify JWT" (hàm tự kiểm tra phiên đăng nhập).
-3. Supabase > Edge Functions > Secrets: đặt `FB_TOKEN`. Token cần đọc được Fanpage: `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`. Không gửi token qua chat, không ghi vào kho mã này.
+3. Chỉ cần nếu livestream Facebook: Supabase > Edge Functions > Secrets, đặt `FB_TOKEN`. Token cần đọc được Fanpage: `pages_show_list`, `pages_read_engagement`, `pages_read_user_content`. Không gửi token qua chat, không ghi vào kho mã này.
 4. Mở trang và tạo mật khẩu điều khiển ngay.
 
-## Mỗi lần livestream
-1. Tạo **Chương trình mới**, nhập giải thưởng.
-2. Khi đã lên sóng: **Tải danh sách**, chọn Fanpage và livestream, đặt chữ khách cần bình luận, bấm **Bắt đầu nhận**. Giữ trang mở trong lúc nhận.
-3. Bấm **Dừng nhận, chốt danh sách**, rồi **QUAY**. Nút **Trình chiếu** ẩn bảng điều khiển.
-4. **Tải Excel** để lưu kết quả (file CSV mở bằng Excel).
+## Mỗi lần livestream TikTok
+1. Trên máy chạy vòng quay: mở TikFinity Desktop, đăng nhập và kết nối tài khoản TikTok đang live.
+2. Mở trang vòng quay bằng Chrome hoặc Edge trên **cùng máy đó**, tạo **Chương trình mới**, nhập giải thưởng và chữ khách cần bình luận.
+3. Chọn nền tảng **TikTok**, bấm **Bắt đầu nhận**, chọn **Cho phép** nếu trình duyệt hỏi. Chỉ nhận bình luận gửi sau lúc bấm. Nếu tải lại trang, bấm lại nút này.
+4. Bấm **Dừng nhận, chốt danh sách**, rồi **QUAY**. Cuối buổi bấm **Tải Excel**.
+
+## Livestream Facebook
+Cần đặt `FB_TOKEN`. Chọn nền tảng **Facebook**, **Tải danh sách**, chọn Fanpage và livestream, bấm **Bắt đầu nhận**.
 
 Quên mật khẩu: chạy `delete from vq_admin; delete from vq_sess;` trong SQL Editor rồi mở lại trang để tạo mật khẩu mới.
