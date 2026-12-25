@@ -207,9 +207,9 @@ if(DISP){setInterval(function(){say({t:"hi"})},1500);say({t:"hi"});
 else setInterval(dst,2000);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("overlay").classList.contains("show")&&!$("again").disabled)$("again").click()});
 
-/* ---------- TÊN CHẠY DỌC HAI BÊN (màn hình chiếu): cột trái số lẻ, cột phải số chẵn; chỉ vẽ các dòng đang thấy ---------- */
+/* ---------- TÊN CHẠY DỌC HAI BÊN (màn hình chiếu): chỉ vẽ các dòng đang thấy ---------- */
 if(DISP)(function(){var S=[$("rollL"),$("rollR")].map(function(e,k){return {e:e,b:e.firstChild,k:k,off:0,key:""}}),t0=0,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
-  function row(i){var p=document.createElement("p"),x=document.createElement("i");x.textContent=i+1+".";p.append(x,names[i].n);return p}
+  function row(i){var p=document.createElement("p");p.textContent=names[i].n;return p}
   (function tick(t){var dt=Math.min(.1,(t-t0)/1000||0);t0=t;S.forEach(function(s){
     var n=Math.floor((names.length+1-s.k)/2),H=s.e.clientHeight;if(!H)return;if(!n){if(s.key){s.b.innerHTML="";s.key=""}return}
     var h=s.b.firstChild?s.b.firstChild.getBoundingClientRect().height:0;if(!h){s.b.replaceChildren(row(s.k));return}
