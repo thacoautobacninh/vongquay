@@ -74,12 +74,20 @@ li.new{animation:flash 2.2s ease-out}
 #gate{max-width:420px;margin:24px auto;padding:0 16px}
 /* Màn hình chiếu: chỉ logo, vòng quay, thông tin tham gia */
 #info,#fs{display:none}
-.disp{overflow:hidden}
+.roll{display:none}
+.disp{overflow:hidden;height:100vh;display:flex;flex-direction:column}
+.disp .roll{display:block;position:relative;overflow:hidden;min-width:0;min-height:0;height:100%;-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
+.roll div{will-change:transform}
+.roll p{margin:0;height:5.4vh;line-height:5.4vh;font-size:2.7vh;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1.4vh}
+.roll i{font-style:normal;font-weight:400;color:var(--mute);margin-right:.5em}
+#rollR p{text-align:right}
 .disp .side,.disp #spin,.disp #pdisp,.disp #tag,.disp #golocal,.disp .lnote,.disp #again{display:none}
 .disp header{padding:2vh 12px 0}
 .disp .logo img{height:9vh}
 .disp h1{font-size:4.6vh;margin-top:1.2vh}
-.disp main{display:block;max-width:none;padding:1.5vh 16px 0}
+.disp main{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:1.5vh 2vw 1.5vh;gap:2vw;grid-template:minmax(0,1fr)/minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.disp main[hidden]{display:none}
+@media(max-aspect-ratio:11/10){.disp main{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:1vh 4vw}.disp .stage{grid-column:1/3;grid-row:1}.disp .wheelwrap{width:min(88vw,58vh)!important}.disp .roll p{height:3.6vh;line-height:3.6vh;font-size:2vh}}
 .disp .stage{gap:1vh}
 .disp .wheelwrap{width:min(92vw,64vh)}
 .disp #now{font-size:3.4vh}
@@ -124,6 +132,7 @@ body:not(.disp) #wmsg{font-size:16px}
 </section>
 
 <main id="app" hidden>
+  <div class="roll" id="rollL" aria-hidden="true"><div></div></div>
   <section class="stage">
     <div class="wheelwrap"><div class="pointer"></div><canvas id="wheel" width="1200" height="1200" role="img" aria-label="Vòng quay"></canvas></div>
     <div id="now"></div>
@@ -136,6 +145,7 @@ body:not(.disp) #wmsg{font-size:16px}
       <button class="ghost" id="dcopy">Sao chép link cho máy khác</button>
     </section>
   </section>
+  <div class="roll" id="rollR" aria-hidden="true"><div></div></div>
   <aside class="side">
     <div class="col">
     <section class="panel" id="proom">
@@ -189,6 +199,6 @@ body:not(.disp) #wmsg{font-size:16px}
   <button id="again">Quay tiếp</button>
 </div>
 <script src="config.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
