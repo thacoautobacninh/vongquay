@@ -100,13 +100,19 @@ function hasPhone(x){return /(?:\+?84|0)[35789]\d{8}(?!\d)/.test(String(x||"").r
 function tkStart(){tk.on=true;tk.buf=[];tally=0;tk.read=0;tk.f={kw:norm($("kw").value),phone:$("phone").checked,once:$("once").checked};liveUI();ltxt("Đang kết nối TikFinity…");tkOpen()}
 function tkStop(){tk.on=false;clearTimeout(tk.t);var w=tk.ws;tk.ws=null;tk.buf=[];if(w)w.close()}
 function tkOpen(){if(!tk.on)return;var w;try{w=new WebSocket("ws://localhost:21213/")}catch(e){return ltxt("Trình duyệt này không cho kết nối TikFinity. Vui lòng dùng Chrome hoặc Edge.",1)}tk.ws=w;
-  w.onopen=function(){if(tk.ws===w)tkSay()};
-  w.onclose=function(){if(tk.ws!==w)return;ltxt("Chưa kết nối được TikFinity. Hãy mở ứng dụng TikFinity trên máy này và cho phép trình duyệt truy cập. Đang thử lại…",1);tk.t=setTimeout(tkOpen,3000)};
+  w.onopen=function(){if(tk.ws===w){tk.up=Date.now();tkSay()}};
+  w.onclose=function(){if(tk.ws!==w)return;tk.up=0;tk.t=setTimeout(tkOpen,3000);lna().then(function(p){if(!tk.on||tk.ws!==w)return;
+    ltxt(/Claude\//.test(navigator.userAgent)?"Chưa kết nối được: cửa sổ trong ứng dụng Claude chặn TikFinity. Hãy mở trang này bằng Chrome hoặc Edge.":
+      p==="denied"?"Chưa kết nối được: trình duyệt đang chặn. Bấm biểu tượng bên trái địa chỉ trang, cho phép truy cập ứng dụng trên thiết bị (mạng cục bộ), rồi tải lại trang.":
+      p==="prompt"?"Đang chờ quyền: hãy bấm Cho phép trong hộp thoại của trình duyệt. Nếu không thấy hộp thoại, kiểm tra TikFinity Desktop đã mở chưa.":
+      "Chưa kết nối được: không thấy TikFinity Desktop đang chạy trên máy này. Bản TikFinity mở trên web không dùng được, cần cài bản Desktop. Đang thử lại…",1)})};
   w.onmessage=function(m){if(tk.ws!==w)return;var j;try{j=JSON.parse(m.data)}catch(e){return}if(!j||j.event!=="chat"||!j.data)return;
     var d=j.data,u=d.user||{},c=String(d.comment||d.content||""),n=String(d.nickname||u.nickname||d.uniqueId||u.uniqueId||"").trim().slice(0,80),id=d.userId||u.userId||d.uniqueId||u.uniqueId;
     tk.read++;if(!n||!id||(tk.f.kw&&norm(c).indexOf(tk.f.kw)<0)||(tk.f.phone&&!hasPhone(c)))return;
     tk.buf.push({n:n,uid:tk.f.once?"t"+id:"m"+(d.msgId||id+"-"+Date.now()+"-"+tk.read),msg:c.slice(0,500)});if(Date.now()-(tk.last||0)>1000){tk.last=Date.now();tkFlush().catch(function(){})}}}
-function tkSay(){ltxt("Đang nhận từ TikTok · đã đọc "+(tk.read||0)+" bình luận · thêm "+tally+" khách")}
+function lna(){var P=navigator.permissions;if(!P)return Promise.resolve("");return P.query({name:"loopback-network"}).catch(function(){return P.query({name:"local-network-access"})}).then(function(x){return x.state}).catch(function(){return ""})}
+function tkSay(){if(!tk.read)return ltxt(Date.now()-tk.up>20000?"Đã kết nối TikFinity nhưng chưa có bình luận nào. Kiểm tra trong TikFinity đã nhập đúng tài khoản TikTok và đang báo Connected, và phiên live đã bắt đầu.":"Đã kết nối TikFinity, đang chờ bình luận đầu tiên",Date.now()-tk.up>20000);
+  ltxt("Đang nhận từ TikTok · đã đọc "+(tk.read||0)+" bình luận · thêm "+tally+" khách")}
 function tkFlush(last){if(!tk.on||(tk.busy&&!last)||(spinning&&local))return Promise.resolve();
   if(tk.busy)return new Promise(function(r){setTimeout(r,300)}).then(function(){return tkFlush(true)});
   var b=tk.buf.splice(0,300),up=tk.ws&&tk.ws.readyState===1;if(!b.length){if(up)tkSay();return Promise.resolve()}
