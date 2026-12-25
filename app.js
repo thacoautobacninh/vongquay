@@ -134,7 +134,10 @@ function render(fresh){
 function rm(id){if(spinning)return;if(local){names=names.filter(function(x){return x.id!==id});saveLocal();return render(0)}R("vq_rm",{p_id:id}).then(poll).catch(fail)}
 $("add").onclick=function(){var v=$("names").value.split(/[\n,;]+/).map(function(s){return s.trim().slice(0,80)}).filter(Boolean);if(!v.length||spinning)return;
   if(local){var t=Date.now();var a=v.map(function(n,i){return {id:t+"-"+i,n:n}});names=names.concat(a);$("names").value="";saveLocal();render(a.length);return addFx(a)}
-  act(this,R("vq_add",{p_names:v}).then(function(){$("names").value="";return poll()}))};
+  $("names").value="";var rm=room;addQ=addQ.then(function(){return rpc("vq_add",{p_token:token,p_room:rm,p_names:v})}).then(poll,function(e){$("names").value=v.concat($("names").value||[]).join("\n");fail(e)})};
+/* Enter: ghi ngay vào danh sách; Shift + Enter: xuống dòng để nhập nhiều tên */
+var addQ=Promise.resolve();
+$("names").onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!e.repeat)$("add").onclick()}};
 $("clear").onclick=function(){if(spinning||!confirm("Xóa toàn bộ danh sách khách hàng?"))return;if(local){names=[];var k={};wins.forEach(function(w){if(w.u)k[w.u]=1});seen=k;saveLocal();return render(0)}act(this,R("vq_clear").then(poll))};
 $("clrw").onclick=function(){if(spinning||!confirm("Xóa toàn bộ kết quả trúng thưởng?"))return;if(local){wins=[];saveLocal();return render(0)}act(this,R("vq_wins_clear").then(poll))};
 $("csv").onclick=function(){if(!wins.length)return alert("Chưa có kết quả trúng thưởng");
